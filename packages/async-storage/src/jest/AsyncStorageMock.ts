@@ -16,10 +16,9 @@ class AsyncStorageMemoryImpl implements AsyncStorage {
   };
 
   getMany = async (keys: string[]): Promise<Record<string, string | null>> => {
-    return keys.reduce<Record<string, string | null>>((result, key) => {
-      result[key] = this.store.get(key) ?? null;
-      return result;
-    }, {});
+    return Object.fromEntries(
+      keys.map((key) => [key, this.store.get(key) ?? null])
+    );
   };
 
   setMany = async (entries: Record<string, string>): Promise<void> => {
@@ -43,7 +42,7 @@ class AsyncStorageMemoryImpl implements AsyncStorage {
   };
 }
 
-const inMemoryDbRegistry = new Map<string, AsyncStorageMemoryImpl>();
+const inMemoryDbRegistry = new Map<string, AsyncStorage>();
 
 export function createAsyncStorage(databaseName: string): AsyncStorage {
   if (!inMemoryDbRegistry.has(databaseName)) {
@@ -53,7 +52,12 @@ export function createAsyncStorage(databaseName: string): AsyncStorage {
 }
 
 export function clearAllMockStorages(): void {
+  for (const storage of inMemoryDbRegistry.values()) {
+    void storage.clear();
+  }
   inMemoryDbRegistry.clear();
+  inMemoryDbRegistry.set("legacy", legacyStorage);
 }
 
-export default createAsyncStorage("legacy");
+const legacyStorage = createAsyncStorage("legacy");
+export default legacyStorage;
